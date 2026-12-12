@@ -35,7 +35,7 @@ public sealed partial class RtfImporter
                 DetectUrls = false,
                 Visible = false
             };
-            richTextBox.CreateControl();
+            _ = richTextBox.Handle;
             richTextBox.Rtf = rtf;
             var richText = richTextBox.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
             if (richText.Length > 500_000 || !HasPlausibleTextCoverage(unicodeText, richText))

@@ -20,7 +20,12 @@ public sealed class TrayApplicationContext : ApplicationContext
     private readonly ToolStripMenuItem statusItem;
     private readonly List<ToolStripMenuItem> modeItems = [];
 
-    public TrayApplicationContext(AppSettings settings, string settingsPath)
+    public string LatestStatus => statusItem.Text ?? "";
+    public string HotKey => settings.HotKey;
+    public OutputMode Mode { get => coordinator.OverrideMode; set => coordinator.OverrideMode = value; }
+    public void Configure() => OpenSettingsDialog();
+
+    public TrayApplicationContext(AppSettings settings, string settingsPath, bool embedded = false)
     {
         this.settings = settings;
         this.settingsPath = settingsPath;
@@ -54,7 +59,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             Icon = SystemIcons.Information,
             Text = $"Copy to MD - {settings.HotKey}",
-            Visible = true,
+            Visible = !embedded,
             ContextMenuStrip = menu,
             BalloonTipTitle = "Copy to MD"
         };
@@ -62,7 +67,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         messageWindow = new HotKeyMessageWindow(() => coordinator.Execute());
         _ = messageWindow.Handle;
-        RegisterHotKeyOrThrow(settings.HotKey);
+        try { RegisterHotKeyOrThrow(settings.HotKey); }
+        catch { messageWindow.Dispose(); notifyIcon.Dispose(); throw; }
     }
 
     private void RegisterHotKeyOrThrow(string hotKey)
