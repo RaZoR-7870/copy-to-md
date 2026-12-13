@@ -34,7 +34,10 @@ public sealed class SettingsForm : Form
     {
         working = Clone(current);
         Result = current;
-        Text = "Copy to MD 设置";
+        Text = "智能粘贴 · Copy to MD";
+        BackColor = Color.FromArgb(246, 248, 246);
+        ForeColor = Color.FromArgb(25, 59, 52);
+        Font = new Font("Microsoft YaHei UI", 9f);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(760, 620);
         Size = new Size(820, 680);
@@ -46,7 +49,7 @@ public sealed class SettingsForm : Form
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 48, Padding = new Padding(8) };
         var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Width = 90 };
-        var save = new Button { Text = "保存并应用", Width = 110 };
+        var save = new Button { Text = "保存并应用", Width = 110, BackColor = Color.FromArgb(24, 89, 76), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
         var reset = new Button { Text = "恢复默认", Width = 90 };
         save.Click += (_, _) => SaveAndClose();
         reset.Click += (_, _) => ResetDefaults();
