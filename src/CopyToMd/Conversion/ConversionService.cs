@@ -28,7 +28,6 @@ public sealed class ConversionService
         }
 
         style.Normalize();
-        var plainDocument = plainTextImporter.Import(unicodeText, style);
         htmlImporter.TryImport(html, out var htmlDocument);
 
         RichDocument? document = htmlDocument?.HasSemanticFormatting == true ? htmlDocument : null;
@@ -40,7 +39,7 @@ public sealed class ConversionService
         document ??= htmlDocument;
         if (document is null)
         {
-            document = plainDocument;
+            document = plainTextImporter.Import(unicodeText, style);
             document.UsedFallback = html is not null || rtf is not null;
             if (document.UsedFallback)
             {

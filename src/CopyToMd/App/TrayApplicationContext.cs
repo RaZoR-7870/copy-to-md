@@ -15,12 +15,12 @@ public sealed class TrayApplicationContext : ApplicationContext
     private AppSettings settings;
     private readonly string settingsPath;
     private readonly SmartPasteCoordinator coordinator;
-    private readonly NotifyIcon notifyIcon;
+    private readonly NotifyIcon? notifyIcon;
     private readonly HotKeyMessageWindow messageWindow;
-    private readonly ToolStripMenuItem statusItem;
+    private readonly ToolStripMenuItem? statusItem;
     private readonly List<ToolStripMenuItem> modeItems = [];
 
-    public string LatestStatus => statusItem.Text ?? "";
+    public string LatestStatus { get; private set; } = "最近状态：等待智能粘贴";
     public string HotKey => settings.HotKey;
     public OutputMode Mode { get => coordinator.OverrideMode; set => coordinator.OverrideMode = value; }
     public void Configure() => OpenSettingsDialog();
@@ -34,41 +34,42 @@ public sealed class TrayApplicationContext : ApplicationContext
             new ClipboardService(),
             new ForegroundWindowService(),
             new PasteService(),
-            new ConversionService(),
+            new ConversionService(settings.Style),
             targetResolver)
         {
             MaxClipboardCharacters = settings.MaxClipboardCharacters
         };
-        coordinator.ApplySettings(settings);
-
-        statusItem = new ToolStripMenuItem("最近状态：等待智能粘贴") { Enabled = false };
-        var menu = new ContextMenuStrip();
-        menu.Items.Add(statusItem);
-        menu.Items.Add(new ToolStripSeparator());
-        AddModeItem(menu, "自动识别目标", OutputMode.Auto);
-        AddModeItem(menu, "强制 Markdown", OutputMode.Markdown);
-        AddModeItem(menu, "强制 Word", OutputMode.Word);
-        AddModeItem(menu, "强制纯文本", OutputMode.PlainText);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("检查更新...", null, (_, _) => CheckForUpdates());
-        menu.Items.Add("设置...", null, (_, _) => OpenSettingsDialog());
-        menu.Items.Add("打开配置文件", null, (_, _) => OpenSettings());
-        menu.Items.Add("退出", null, (_, _) => Shutdown());
-
-        notifyIcon = new NotifyIcon
+        if (!embedded)
         {
-            Icon = SystemIcons.Information,
-            Text = $"Copy to MD - {settings.HotKey}",
-            Visible = !embedded,
-            ContextMenuStrip = menu,
-            BalloonTipTitle = "Copy to MD"
-        };
+            statusItem = new ToolStripMenuItem(LatestStatus) { Enabled = false };
+            var menu = new ContextMenuStrip();
+            menu.Items.Add(statusItem);
+            menu.Items.Add(new ToolStripSeparator());
+            AddModeItem(menu, "自动识别目标", OutputMode.Auto);
+            AddModeItem(menu, "强制 Markdown", OutputMode.Markdown);
+            AddModeItem(menu, "强制 Word", OutputMode.Word);
+            AddModeItem(menu, "强制纯文本", OutputMode.PlainText);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("检查更新...", null, (_, _) => CheckForUpdates());
+            menu.Items.Add("设置...", null, (_, _) => OpenSettingsDialog());
+            menu.Items.Add("打开配置文件", null, (_, _) => OpenSettings());
+            menu.Items.Add("退出", null, (_, _) => Shutdown());
+
+            notifyIcon = new NotifyIcon
+            {
+                Icon = SystemIcons.Information,
+                Text = $"Copy to MD - {settings.HotKey}",
+                Visible = true,
+                ContextMenuStrip = menu,
+                BalloonTipTitle = "Copy to MD"
+            };
+        }
         coordinator.StatusChanged += OnStatus;
 
         messageWindow = new HotKeyMessageWindow(() => coordinator.Execute());
         _ = messageWindow.Handle;
         try { RegisterHotKeyOrThrow(settings.HotKey); }
-        catch { messageWindow.Dispose(); notifyIcon.Dispose(); throw; }
+        catch { messageWindow.Dispose(); notifyIcon?.Dispose(); throw; }
     }
 
     private void RegisterHotKeyOrThrow(string hotKey)
@@ -123,8 +124,8 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         settings = updated;
         coordinator.ApplySettings(settings);
-        notifyIcon.Text = $"Copy to MD - {settings.HotKey}";
-        statusItem.Text = "最近状态：设置已更新";
+        if (notifyIcon != null) notifyIcon.Text = $"Copy to MD - {settings.HotKey}";
+        UpdateStatus("设置已更新");
 
         try
         {
@@ -151,9 +152,16 @@ public sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add(item);
     }
 
+    private void UpdateStatus(string message)
+    {
+        LatestStatus = "最近状态：" + message;
+        if (statusItem != null) statusItem.Text = LatestStatus;
+    }
+
     private void OnStatus(SmartPasteStatus status)
     {
-        statusItem.Text = "最近状态：" + status.Message;
+        UpdateStatus(status.Message);
+        if (notifyIcon == null) return;
         if (!status.Success || settings.ShowSuccessNotifications)
         {
             notifyIcon.BalloonTipIcon = status.Success ? ToolTipIcon.Info : ToolTipIcon.Warning;
@@ -171,8 +179,8 @@ public sealed class TrayApplicationContext : ApplicationContext
     private void Shutdown()
     {
         NativeMethods.UnregisterHotKey(messageWindow.Handle, HotKeyId);
-        notifyIcon.Visible = false;
-        notifyIcon.Dispose();
+        if (notifyIcon != null) notifyIcon.Visible = false;
+        notifyIcon?.Dispose();
         messageWindow.Dispose();
         ExitThread();
     }
@@ -181,7 +189,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     {
         if (disposing)
         {
-            notifyIcon.Dispose();
+            notifyIcon?.Dispose();
             messageWindow.Dispose();
         }
 
