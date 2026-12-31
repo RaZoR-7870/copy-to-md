@@ -35,7 +35,7 @@ public static partial class DocumentStyler
                 {
                     foreach (var cell in row.Cells)
                     {
-                        var source = style.SoftBreakMode == SoftBreakMode.Join ? JoinSoftBreaks(cell.Inlines) : cell.Inlines;
+                        var source = style.SoftBreakMode == SoftBreakMode.Join ? JoinSoftBreaks(cell.Inlines, false) : cell.Inlines;
                         var styled = StyleRuns(source, style);
                         cell.Inlines.Clear();
                         cell.Inlines.AddRange(styled);
@@ -48,7 +48,10 @@ public static partial class DocumentStyler
 
             if (style.SoftBreakMode == SoftBreakMode.Join)
             {
-                var joined = JoinSoftBreaks(block.Inlines);
+                // Plain text has already been classified, including fenced code and math.
+                var repair = style.RepairLineBreaks && document.Source != DocumentSource.PlainText &&
+                    block.Kind == BlockKind.Paragraph && LineBreakRepair.IsProse(block.Text);
+                var joined = JoinSoftBreaks(block.Inlines, repair);
                 block.Inlines.Clear();
                 block.Inlines.AddRange(joined);
             }
@@ -148,7 +151,7 @@ public static partial class DocumentStyler
         _ => text
     };
 
-    private static List<InlineRun> JoinSoftBreaks(List<InlineRun> runs)
+    private static List<InlineRun> JoinSoftBreaks(List<InlineRun> runs, bool repair)
     {
         var result = new List<InlineRun>();
         var pendingSpace = false;
@@ -162,7 +165,8 @@ public static partial class DocumentStyler
                     pendingSpace = true;
                 }
 
-                var text = segments[index];
+                var text = repair && run.Link == null && run.Script == ScriptKind.None
+                    ? LineBreakRepair.CleanSpaces(segments[index]) : segments[index];
                 if (text.Length == 0)
                 {
                     continue;
@@ -178,7 +182,11 @@ public static partial class DocumentStyler
 
                     if (result.Count > 0)
                     {
-                        result[^1] = result[^1] with { Text = result[^1].Text.TrimEnd() + " " };
+                        var left = result[^1].Text.TrimEnd();
+                        var drop = false;
+                        var separator = repair
+                            ? LineBreakRepair.Separator(left, text, true, out drop) : " ";
+                        result[^1] = result[^1] with { Text = (drop ? left[..^1] : left) + separator };
                     }
                     else
                     {

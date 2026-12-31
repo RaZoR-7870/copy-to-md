@@ -86,6 +86,10 @@ public sealed partial class PlainTextImporter
         }
 
         var normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (style?.RepairLineBreaks == true)
+        {
+            normalized = LineBreakRepair.Repair(normalized);
+        }
         var rawLines = normalized.Split('\n');
         var lines = new List<ParsedLine>(rawLines.Length);
         var inFence = false;

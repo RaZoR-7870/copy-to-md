@@ -14,7 +14,9 @@ public sealed class MarkdownRenderer
 
     public string Render(RichDocument document)
     {
-        var blocks = document.Blocks.Where(block => block.Text.Length > 0).ToList();
+        var keepBlankLines = document.Source == DocumentSource.PlainText && style.RepairLineBreaks &&
+            !style.RemoveEmptyBlocks && style.ParagraphSpacing == ParagraphSpacing.SingleNewline;
+        var blocks = document.Blocks.Where(block => keepBlankLines || block.Text.Length > 0).ToList();
         var output = new StringBuilder();
         DocumentBlock? previous = null;
 

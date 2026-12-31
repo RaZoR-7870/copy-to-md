@@ -22,6 +22,7 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     public string LatestStatus { get; private set; } = "最近状态：等待智能粘贴";
     public string HotKey => settings.HotKey;
+    public bool RepairLineBreaks => settings.Style.RepairLineBreaks;
     public OutputMode Mode { get => coordinator.OverrideMode; set => coordinator.OverrideMode = value; }
     public void Configure() => OpenSettingsDialog();
 

@@ -194,6 +194,11 @@ public sealed class StyleSettings
     public PlainScriptMode PlainScriptMode { get; set; } = PlainScriptMode.Unicode;
 
     [Category("4. 空白与清理")]
+    [DisplayName("智能断行修复")]
+    [Description("识别从 PDF 等文档复制的中英文折行、行末断词及汉字间多余空格。关闭后恢复原有处理。")]
+    public bool RepairLineBreaks { get; set; } = true;
+
+    [Category("4. 空白与清理")]
     [DisplayName("修剪首尾空白")]
     [Description("修剪每个段落首尾空白。")]
     public bool TrimWhitespace { get; set; }
@@ -238,6 +243,7 @@ public sealed class StyleSettings
         KeepColor = true,
         LinkMode = LinkMode.Keep,
         MarkdownAllowHtml = true,
+        RepairLineBreaks = false,
         SoftBreakMode = SoftBreakMode.Keep
     };
 
